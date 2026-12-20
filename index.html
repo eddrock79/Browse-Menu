@@ -15,6 +15,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="merch.js?v=20261220b" data-pub="bl"></script>
+<script src="quick-tiles.js?v=20261220a"></script>
 <script>
 /*
  * Customer QR access window
@@ -2952,34 +2953,19 @@ function renderWhiskyGrouped(cat){
 function renderBrowseView(){
   if(!menu.categories.length){ return '<div class="empty-state">No menu items yet.</div>'; }
   let h = '';
-  h += `<div class="ordering-closed-banner"><span class="ordering-banner-kicker">Order at the bar</span><span class="ordering-banner-copy">Build your list here, then show it to the bar staff.</span></div>`;
-  h += `<div class="toolbar">
-    <button class="members-banner" onclick="selectCat('members')">
-      <span class="mb-text">
-        <span class="mb-kicker">RIP Membership</span>
-        <span class="mb-title">Banshee Discount Card</span>
-        <span class="mb-price">Just £4.00</span>
-        <span class="mb-sub">Get yours at the bar · Tap for member prices</span>
-      </span>
-      <span class="mb-card-visual" aria-hidden="true">
-        <img class="mb-card-img" src="BL RIP Card.jpg" alt="">
-      </span>
-    </button>
-    ${window.merchBanner ? merchBanner("selectCat('merch')") : ''}
-    <button class="spin-cta" onclick="openWheel()" aria-label="Let The Spirits Decide">
-      <span class="spin-copy">
-        <span class="spin-title">Let The Spirits Decide</span>
-      </span>
-      <span class="spin-arrow" aria-hidden="true">›</span>
-    </button>
-    ${tableSlug
+  if(window.qtNotice){
+    // compact top (20 Dec 2026): one notice line, members card, then picture tiles
+    h += qtNotice('');
+    h += `<div class="toolbar">`;
+    h += qtMembers({ onclick: "selectCat('members')", kicker: 'RIP Membership', title: 'Banshee Discount Card', img: 'BL RIP Card.jpg' });
+    h += qtTiles([
+      { title: 'Official merch', sub: 'Hoodies, tees & totes · ask at the bar', onclick: "selectCat('merch');merchScroll()" } ]);
+    h += `<input type="text" id="search-input" placeholder="Search the menu…" value="${escapeHtml(query)}" oninput="query=this.value; render()">`;
+    h += tableSlug
       ? `<div class="table-tag"><span>My list</span> · <span>code</span> <b>${escapeHtml(tableLabel)}</b> · <a href="#" onclick="leaveTable(); return false;" style="color:var(--text-dim);">new list</a></div>`
-      : `<button class="group-order-hero" onclick="openJoin()">
-          <span class="group-title">Join a friend's list</span>
-          <span class="group-sub">Got their 4-digit code? Add to the same list</span>
-        </button>`}
-    <input type="text" id="search-input" placeholder="Search the menu…" value="${escapeHtml(query)}" oninput="query=this.value; render()">
-  </div>`;
+      : qtJoin();
+    h += `</div>`;
+  }
 
   h += '<div class="cat-scroll">';
   menu.categories.forEach(c=>{
@@ -3004,6 +2990,7 @@ function renderBrowseView(){
     } else if(cat && cat.id==='whisky'){
       h += renderWhiskyGrouped(cat);
     } else {
+      if(cat.wheel && window.qtSpin && items.some(i=>!is86(i))) h += qtSpin(cat);
       items.forEach(it=>{ h += itemCardHtml(it); });
     }
   }
