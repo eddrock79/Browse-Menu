@@ -10,9 +10,11 @@
 <title>The Banshee Labyrinth — Drinks Menu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css">
+<link rel="preconnect" href="https://use.typekit.net" crossorigin><link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://use.typekit.net/gqs7riy.css"></noscript>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="merch.js?v=20261220b" data-pub="bl"></script>
 <script>
 /*
  * Customer QR access window
@@ -2715,6 +2717,7 @@ function initSpiritWheel(){
 }
 
 function selectCat(id){ activeCat=id; query=''; render(); }
+window.MERCH_SHOWING = function(){ return activeCat==='merch'; };
 function findItemById(id){
   for(const cat of menu.categories){
     const item = cat.items.find(i=>i.id===id);
@@ -2962,6 +2965,7 @@ function renderBrowseView(){
         <img class="mb-card-img" src="BL RIP Card.jpg" alt="">
       </span>
     </button>
+    ${window.merchBanner ? merchBanner("selectCat('merch')") : ''}
     <button class="spin-cta" onclick="openWheel()" aria-label="Let The Spirits Decide">
       <span class="spin-copy">
         <span class="spin-title">Let The Spirits Decide</span>
@@ -2981,12 +2985,15 @@ function renderBrowseView(){
   menu.categories.forEach(c=>{
     h += `<button class="cat-pill ${activeCat===c.id && !query.trim()?'active':''}" onclick="selectCat('${c.id}')">${escapeHtml(c.name)}</button>`;
   });
+  if(window.renderMerch) h += `<button class="cat-pill ${activeCat==='merch' && !query.trim()?'active':''}" onclick="selectCat('merch')">Merch</button>`;
   h += '</div>';
 
   if(query.trim()){
     const results = searchAllItems(query);
     if(!results.length) h += `<div class="empty-state">Nothing matches your search.</div>`;
     else results.forEach(({item,catName})=>{ h += itemCardHtml(item,catName); });
+  } else if(activeCat==='merch' && window.renderMerch){
+    h += renderMerch();
   } else {
     const cat = menu.categories.find(c=>c.id===activeCat) || menu.categories[0];
     const items = cat ? cat.items : [];
